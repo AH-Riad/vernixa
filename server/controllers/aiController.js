@@ -7,16 +7,10 @@ import fs from "fs";
 import pdf from "pdf-parse/lib/pdf-parse.js";
 import axios from "axios";
 
-// =========================
-// GROQ SETUP
-// =========================
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-// =========================
-// GROQ HELPER
-// =========================
 export const groqChat = async (prompt, maxTokens = 500) => {
   try {
     const response = await groq.chat.completions.create({
