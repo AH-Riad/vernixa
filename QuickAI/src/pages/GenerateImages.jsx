@@ -32,7 +32,7 @@ const GenerateImages = () => {
       const prompt = `Generate an image of ${input} in the style ${selectedStyle}`;
       const { data } = await axios.post(
         `/api/ai/generate-image`,
-        { prompt },
+        { prompt, publish },
         { headers: { Authorization: `Bearer ${await getToken()}` } },
       );
       if (data.success) {
@@ -41,9 +41,10 @@ const GenerateImages = () => {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.response?.data?.message || error.message);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (

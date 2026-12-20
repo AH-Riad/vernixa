@@ -18,7 +18,7 @@ const RemoveObject = () => {
     e.preventDefault();
     try {
       setLoading(true);
-      if (object.split(" ").length > 1) {
+      if (object.trim().split(/\s+/).length > 1) {
         return toast("Please enter only one object name");
       }
 
@@ -43,9 +43,10 @@ const RemoveObject = () => {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.response?.data?.message || error.message);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
