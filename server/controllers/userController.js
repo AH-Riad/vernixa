@@ -1,60 +1,67 @@
 import sql from "../configs/db.js";
 
+const databaseError = (res, error) => {
+  console.error("User data request failed:", error.message);
+  return res.status(error.statusCode || 500).json({
+    success: false,
+    message: error.message || "Could not load user data.",
+  });
+};
+
 export const getUserCretaions = async (req, res) => {
   try {
-    const userId = req.userId; // ✅ fix
-
-    const creations =
-      await sql`SELECT * FROM creations WHERE user_id=${userId} ORDER BY created_at DESC`;
-
-    res.json({ success: true, creations });
+    const creations = await sql`
+      SELECT * FROM creations
+      WHERE user_id = ${req.userId}
+      ORDER BY created_at DESC
+    `;
+    return res.json({ success: true, creations });
   } catch (error) {
-    res.json({ success: false, message: error.message });
+    return databaseError(res, error);
   }
 };
 
-export const getPublishedCreations = async (req, res) => {
+export const getPublishedCreations = async (_req, res) => {
   try {
-    const creations =
-      await sql`SELECT * FROM creations WHERE publish = true ORDER BY created_at DESC`;
-
-    res.json({ success: true, creations });
+    const creations = await sql`
+      SELECT * FROM creations
+      WHERE publish = true
+      ORDER BY created_at DESC
+    `;
+    return res.json({ success: true, creations });
   } catch (error) {
-    res.json({ success: false, message: error.message });
+    return databaseError(res, error);
   }
 };
 
 export const toggleLikeCreation = async (req, res) => {
   try {
-    const userId = req.userId; // ✅ fix
-    const { id } = req.body;
+    const { id } = req.body || {};
+    if (!id) {
+      return res.status(400).json({ success: false, message: "Creation ID is required." });
+    }
 
-    const [creation] = await sql`SELECT * FROM creations WHERE id=${id}`;
-
+    const [creation] = await sql`SELECT * FROM creations WHERE id = ${id}`;
     if (!creation) {
-      return res.json({ success: false, message: "Creation not found!" });
+      return res.status(404).json({ success: false, message: "Creation not found." });
     }
 
-    const currentLikes = creation.likes || [];
-    const userIdStr = userId.toString();
+    const currentLikes = Array.isArray(creation.likes) ? creation.likes : [];
+    const userId = String(req.userId);
+    const alreadyLiked = currentLikes.includes(userId);
+    const updatedLikes = alreadyLiked
+      ? currentLikes.filter((user) => user !== userId)
+      : [...currentLikes, userId];
+    const message = alreadyLiked ? "Creation unliked." : "Creation liked.";
+    const formattedArray = `{${updatedLikes.join(",")}}`;
 
-    let updatedLikes;
-    let message;
-
-    if (currentLikes.includes(userIdStr)) {
-      updatedLikes = currentLikes.filter((user) => user !== userIdStr);
-      message = "Creation Unliked";
-    } else {
-      updatedLikes = [...currentLikes, userIdStr]; // ✅ fix
-      message = "Creation Liked";
-    }
-
-    const formattedArray = `{${updatedLikes.join(",")}}`; // ✅ fix
-
-    await sql`UPDATE creations SET likes = ${formattedArray}::TEXT[] WHERE id = ${id}`;
-
-    res.json({ success: true, message });
+    await sql`
+      UPDATE creations
+      SET likes = ${formattedArray}::TEXT[]
+      WHERE id = ${id}
+    `;
+    return res.json({ success: true, message });
   } catch (error) {
-    res.json({ success: false, message: error.message });
+    return databaseError(res, error);
   }
 };

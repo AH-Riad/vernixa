@@ -2,5 +2,9 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// Start local development without printing environment secrets to logs.
-await import("./server.js");
+const { default: app } = await import("./server.js");
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`QuickAI server listening on port ${PORT}`);
+});
