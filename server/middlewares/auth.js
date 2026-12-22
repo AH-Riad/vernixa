@@ -2,7 +2,6 @@ import { clerkClient, getAuth } from "@clerk/express";
 
 export const auth = async (req, res, next) => {
   try {
-    // ✅ Correct way to get auth data
     const { userId, has } = getAuth(req);
 
     if (!userId) {
